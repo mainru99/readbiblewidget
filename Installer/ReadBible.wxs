@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package
+    Name="ReadBible Widget"
+    Manufacturer="ReadBible"
+    Version="2.0.9"
+    Language="1042"
+    UpgradeCode="{4A8B2C6D-0E1F-3A4B-C5D6-E7F8A9B0C1D2}"
+    Compressed="yes"
+    Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="더 최신 버전의 ReadBible Widget이 이미 설치된 상태입니다." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- 설치 UI 설정 -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+
+    <Feature Id="ProductFeature" Title="ReadBible Widget">
+      <ComponentGroupRef Id="FilesGroup" />
+      <ComponentRef Id="CompDesktopShortcut" />
+      <ComponentRef Id="CompStartMenu" />
+    </Feature>
+  </Package>
+
+  <!-- ── 디렉토리 구조 (WiX v4 표준) ───────────────────────────────────────────── -->
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="ReadBible Widget" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="ReadBible Widget" />
+    </StandardDirectory>
+  </Fragment>
+
+  <!-- ── 파일 컴포넌트 ──────────────────────────────────────── -->
+  <Fragment>
+    <!-- 설치 파일들 -->
+    <ComponentGroup Id="FilesGroup" Directory="INSTALLFOLDER">
+      <Component Id="CompExe">
+        <File Name="ReadBible.exe"
+              Source="..\ReadBible_CSharp\bin\Release\net8.0-windows\win-x64\publish\ReadBible.exe"
+              KeyPath="yes" />
+      </Component>
+
+      <Component Id="CompBibleData">
+        <File Name="bible_data.json"
+              Source="..\ReadBible_CSharp\bin\Release\net8.0-windows\win-x64\publish\bible_data.json"
+              KeyPath="yes" />
+      </Component>
+
+      <Component Id="CompPlanData">
+        <File Name="plan.json"
+              Source="..\ReadBible_CSharp\bin\Release\net8.0-windows\win-x64\publish\plan.json"
+              KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- 바탕화면 바로가기 -->
+    <Component Id="CompDesktopShortcut" Directory="DesktopFolder">
+      <Shortcut Id="DesktopShortcut"
+                Name="ReadBible Widget"
+                Description="성경 읽기 위젯"
+                Target="[INSTALLFOLDER]ReadBible.exe"
+                WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\ReadBibleWidget"
+                     Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- 시작 메뉴 바로가기 -->
+    <Component Id="CompStartMenu" Directory="AppMenuFolder">
+      <Shortcut Id="StartMenuShortcut"
+                Name="ReadBible Widget"
+                Description="성경 읽기 위젯"
+                Target="[INSTALLFOLDER]ReadBible.exe"
+                WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveAppMenuDir" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\ReadBibleWidget"
+                     Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Fragment>
+
+</Wix>

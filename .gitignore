@@ -1,0 +1,18 @@
+# Visual Studio / .NET
+[Oo]bj/
+[Bb]in/
+.vs/
+*.user
+*.suo
+
+# installer files & logs
+*.msi
+err.log
+build_err.txt
+build_debug.txt
+publish_log.txt
+publish_error.txt
+build_verbose.txt
+
+# Mac/OSX
+.DS_Store

@@ -1,0 +1,117 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Build MSI and publish release
+    runs-on: windows-latest
+
+    env:
+      CONFIGURATION: Release
+      RUNTIME: win-x64
+      WIX_VERSION: 6.0.2
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "Release tag must look like v3.0.1."
+          }
+
+          $version = $tag.Substring(1)
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "asset_name=ReadBible-Setup-$tag.msi" >> $env:GITHUB_OUTPUT
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install WiX
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          dotnet tool install --global wix --version $env:WIX_VERSION
+          "$env:USERPROFILE\.dotnet\tools" >> $env:GITHUB_PATH
+          wix extension add --global "WixToolset.UI.wixext/$env:WIX_VERSION"
+
+      - name: Stamp release version
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+
+          $csprojPath = "ReadBible_CSharp\ReadBible.csproj"
+          $csproj = Get-Content $csprojPath -Raw
+          $csproj = $csproj -replace '<Version>[^<]+</Version>', "<Version>$version</Version>"
+          Set-Content $csprojPath $csproj -Encoding utf8
+
+          $wxsPath = "Installer\ReadBible.wxs"
+          $wxs = Get-Content $wxsPath -Raw
+          $wxs = $wxs -replace 'Version="[0-9]+\.[0-9]+\.[0-9]+"', "Version=`"$version`""
+          Set-Content $wxsPath $wxs -Encoding utf8
+
+      - name: Publish app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          $version = "${{ steps.version.outputs.version }}"
+          dotnet publish "ReadBible_CSharp\ReadBible.csproj" `
+            -c $env:CONFIGURATION `
+            -r $env:RUNTIME `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=$version `
+            -p:AssemblyVersion=$version `
+            -p:FileVersion=$version `
+            --nologo
+
+      - name: Build MSI
+        shell: pwsh
+        working-directory: Installer
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          wix build ReadBible.wxs `
+            -ext WixToolset.UI.wixext `
+            -culture ko-KR `
+            -o "..\${{ steps.version.outputs.asset_name }}"
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          $asset = "${{ steps.version.outputs.asset_name }}"
+          $title = "ReadBible Widget $tag"
+          $notes = "Automated release for $tag."
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $asset --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          else {
+            gh release create $tag $asset --title $title --notes $notes --verify-tag --latest
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

@@ -7,6 +7,8 @@
 
 # installer files & logs
 *.msi
+*.wixpdb
+.wix/
 err.log
 build_err.txt
 build_debug.txt

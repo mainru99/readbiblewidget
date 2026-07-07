@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <Version>2.0.9</Version>
+    <Version>3.0.0</Version>
     <AssemblyName>ReadBible</AssemblyName>
     <RootNamespace>ReadBible</RootNamespace>
     <!-- Suppress NU1903 transitively resolved package warnings -->
